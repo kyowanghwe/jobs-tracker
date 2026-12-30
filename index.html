@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Remote Jobs Tracker</title>
+  <script>
+    try {
+      if (localStorage.getItem('worker_jobs_tracker_theme_v1') === 'light') {
+        document.documentElement.classList.remove('dark');
+      } else {
+        document.documentElement.classList.add('dark');
+      }
+    } catch {}
+  </script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+          colors: {
+            surface: {
+              light: '#ffffff',
+              dark: '#0f1117',
+            },
+            panel: {
+              light: '#f8fafc',
+              dark: '#161922',
+            },
+            borderSubtle: {
+              light: '#e2e8f0',
+              dark: '#262b38',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <link rel="stylesheet" href="styles.css" />
+  <script src="app.js" defer></script>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-[#0b0d13] dark:text-slate-100 antialiased min-h-screen transition-colors duration-200">
+  <!-- App Shell -->
+  <div class="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-5 space-y-5">
+
+    <!-- Header -->
+    <header class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 pb-4 border-b border-slate-200 dark:border-[#222634]">
+      <div class="flex items-start gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-sky-500 flex items-center justify-center shadow-lg shadow-emerald-500/20 shrink-0">
+          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-xl sm:text-2xl font-bold tracking-tight">Remote Jobs Tracker</h1>
+            <span class="px-2 py-0.5 text-[11px] font-mono rounded-md bg-slate-200/80 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-300/60 dark:border-slate-700/80">
+              /jobs worker
+            </span>
+          </div>
+          <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5 font-mono">
+            Last crawled: <span id="lastCrawledText" class="text-slate-700 dark:text-slate-200">Loading…</span>
+          </p>
+        </div>
+      </div>
+
+      <!-- Header Actions -->
+      <div class="flex flex-wrap items-center gap-2">
+        <!-- Segmented View Switcher -->
+        <div class="inline-flex p-1 rounded-xl bg-slate-200/70 dark:bg-[#161922] border border-slate-300/70 dark:border-[#262b38]" role="tablist" aria-label="View mode">
+          <button data-view="table" class="view-btn px-3 py-1.5 text-xs font-medium rounded-lg flex items-center gap-1.5 transition-all">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+            Table
+          </button>
+          <button data-view="cards" class="view-btn px-3 py-1.5 text-xs font-medium rounded-lg flex items-center gap-1.5 transition-all">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/></svg>
+            Cards
+          </button>
+          <button data-view="kanban" class="view-btn px-3 py-1.5 text-xs font-medium rounded-lg flex items-center gap-1.5 transition-all">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2M9 7a2 2 0 012-2h2a2 2 0 012 2m0 10V7m0 10a2 2 0 002 2h2a2 2 0 002-2V7a2 2 0 00-2-2h-2a2 2 0 00-2 2"/></svg>
+            Kanban
+          </button>
+        </div>
+
+        <button id="refreshJobsBtn" aria-label="Refresh jobs from API" class="px-3 py-2 text-xs font-medium rounded-xl bg-white dark:bg-[#161922] border border-slate-300 dark:border-[#262b38] hover:bg-slate-100 dark:hover:bg-[#1f2431] transition-colors flex items-center gap-1.5 disabled:opacity-60 disabled:cursor-wait">
+          <svg id="refreshIcon" class="w-3.5 h-3.5 text-sky-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+          <span id="refreshBtnLabel">Refresh</span>
+        </button>
+
+        <button id="openJsonModalBtn" class="px-3 py-2 text-xs font-medium rounded-xl bg-white dark:bg-[#161922] border border-slate-300 dark:border-[#262b38] hover:bg-slate-100 dark:hover:bg-[#1f2431] transition-colors flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5 text-sky-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+          Paste / Load JSON
+        </button>
+
+        <button id="exportCsvBtn" class="px-3 py-2 text-xs font-medium rounded-xl bg-white dark:bg-[#161922] border border-slate-300 dark:border-[#262b38] hover:bg-slate-100 dark:hover:bg-[#1f2431] transition-colors flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5 text-emerald-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+          Export CSV
+        </button>
+
+        <button id="themeToggleBtn" aria-label="Toggle theme" class="p-2 rounded-xl bg-white dark:bg-[#161922] border border-slate-300 dark:border-[#262b38] hover:bg-slate-100 dark:hover:bg-[#1f2431] transition-colors">
+          <svg id="sunIcon" class="w-4 h-4 text-amber-400 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+          <svg id="moonIcon" class="w-4 h-4 text-slate-600 block dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- KPI Summary Cards -->
+    <section id="kpiGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+      <!-- Populated by JS -->
+    </section>
+
+    <!-- Source Stats Pill Bar -->
+    <section class="bg-white dark:bg-[#12151d] border border-slate-200 dark:border-[#222634] rounded-2xl p-3">
+      <div class="flex items-center justify-between gap-2 mb-2">
+        <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Sources (click to filter)</span>
+        <button id="clearSourceFilterBtn" class="text-[11px] font-medium text-sky-600 dark:text-sky-400 hover:underline hidden">Clear source filter</button>
+      </div>
+      <div id="sourceStatsBar" class="flex flex-wrap gap-1.5">
+        <!-- Populated by JS -->
+      </div>
+    </section>
+
+    <!-- Filters & Controls Bar -->
+    <section class="bg-white dark:bg-[#12151d] border border-slate-200 dark:border-[#222634] rounded-2xl p-3.5 space-y-3">
+      <div class="flex flex-col xl:flex-row gap-3">
+        <!-- Search -->
+        <div class="relative flex-1 min-w-[220px]">
+          <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+          </svg>
+          <input id="searchInput" type="text" placeholder="Search title, company, tags, location..." class="w-full pl-9 pr-3 py-2 text-sm rounded-xl bg-slate-50 dark:bg-[#0b0d13] border border-slate-200 dark:border-[#262b38] focus:outline-none focus:ring-2 focus:ring-sky-500/40 focus:border-sky-500" />
+        </div>
+
+        <!-- Dropdowns & Toggles -->
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- Status Filter -->
+          <select id="statusFilter" class="px-3 py-2 text-xs font-medium rounded-xl bg-slate-50 dark:bg-[#0b0d13] border border-slate-200 dark:border-[#262b38] focus:outline-none focus:ring-2 focus:ring-sky-500/40">
+            <option value="all">Status: All</option>
+            <option value="New">New</option>
+            <option value="Saved">Saved</option>
+            <option value="Applied">Applied</option>
+            <option value="Interview">Interview</option>
+            <option value="Rejected">Rejected</option>
+          </select>
+
+          <!-- Verification Filter -->
+          <select id="verificationFilter" class="px-3 py-2 text-xs font-medium rounded-xl bg-slate-50 dark:bg-[#0b0d13] border border-slate-200 dark:border-[#262b38] focus:outline-none focus:ring-2 focus:ring-sky-500/40">
+            <option value="all">Verification: All</option>
+            <option value="hide">Hide needs verification</option>
+            <option value="only">Needs verification only</option>
+          </select>
+
+          <!-- Sort Dropdown -->
+          <select id="sortSelect" class="px-3 py-2 text-xs font-medium rounded-xl bg-slate-50 dark:bg-[#0b0d13] border border-slate-200 dark:border-[#262b38] focus:outline-none focus:ring-2 focus:ring-sky-500/40">
+            <option value="newest">Sort: Newest first</option>
+            <option value="region">Sort: VN &gt; APAC &gt; WW</option>
+            <option value="company">Sort: Company A–Z</option>
+          </select>
+
+          <!-- Remote-only toggle -->
+          <label class="inline-flex items-center gap-2 px-3 py-2 text-xs font-medium rounded-xl bg-slate-50 dark:bg-[#0b0d13] border border-slate-200 dark:border-[#262b38] cursor-pointer select-none">
+            <input id="remoteOnlyToggle" type="checkbox" class="rounded border-slate-300 text-sky-500 focus:ring-sky-500/40" />
+            Remote only
+          </label>
+        </div>
+      </div>
+
+      <!-- Region Pills + Count Summary -->
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-[#1e222e]">
+        <div class="flex flex-wrap items-center gap-1.5" id="regionPills">
+          <button data-region="all" class="region-pill px-3 py-1 text-xs font-medium rounded-lg border transition-colors">All</button>
+          <button data-region="vietnam" class="region-pill px-3 py-1 text-xs font-medium rounded-lg border transition-colors">Vietnam</button>
+          <button data-region="apac" class="region-pill px-3 py-1 text-xs font-medium rounded-lg border transition-colors">APAC</button>
+          <button data-region="worldwide" class="region-pill px-3 py-1 text-xs font-medium rounded-lg border transition-colors">Worldwide</button>
+        </div>
+        <div class="text-xs font-mono text-slate-500 dark:text-slate-400">
+          Showing <span id="visibleCount" class="font-semibold text-slate-800 dark:text-slate-200">0</span> of <span id="totalCount">0</span> jobs
+        </div>
+      </div>
+    </section>
+
+    <!-- Main View Container -->
+    <main id="mainContent" class="min-h-[400px]">
+      <!-- Rendered dynamically based on active view -->
+    </main>
+
+  </div>
+
+  <!-- Slide-over Detail Drawer -->
+  <div id="drawerBackdrop" class="fixed inset-0 bg-black/50 backdrop-blur-[2px] z-40 hidden opacity-0 transition-opacity duration-200"></div>
+  <aside id="detailDrawer" class="fixed top-0 right-0 h-full w-full max-w-lg bg-white dark:bg-[#12151d] border-l border-slate-200 dark:border-[#262b38] shadow-2xl z-50 transform translate-x-full transition-transform duration-250 ease-out flex flex-col">
+    <div class="flex items-start justify-between gap-3 p-5 border-b border-slate-200 dark:border-[#222634]">
+      <div class="min-w-0">
+        <div id="drawerBadges" class="flex flex-wrap items-center gap-1.5 mb-2"></div>
+        <h2 id="drawerTitle" class="text-lg font-bold leading-snug break-words"></h2>
+        <p id="drawerCompany" class="text-sm text-slate-600 dark:text-slate-300 mt-0.5 font-medium"></p>
+      </div>
+      <button id="closeDrawerBtn" class="p-2 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors shrink-0">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+      </button>
+    </div>
+
+    <div class="flex-1 overflow-y-auto p-5 space-y-5">
+      <!-- Status Selector -->
+      <div class="space-y-1.5">
+        <label for="drawerStatusSelect" class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Tracking Status</label>
+        <select id="drawerStatusSelect" class="w-full px-3 py-2.5 text-sm font-medium rounded-xl bg-slate-50 dark:bg-[#0b0d13] border border-slate-200 dark:border-[#262b38] focus:outline-none focus:ring-2 focus:ring-sky-500/40">
+          <option value="New">New</option>
+          <option value="Saved">Saved</option>
+          <option value="Applied">Applied</option>
+          <option value="Interview">Interview</option>
+          <option value="Rejected">Rejected</option>
+        </select>
+      </div>
+
+      <!-- Eligibility Note Callout -->
+      <div id="drawerEligibilityBox" class="rounded-xl p-3.5 border text-xs leading-relaxed"></div>
+
+      <!-- Metadata Grid -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+        <div class="p-3 rounded-xl bg-slate-50 dark:bg-[#0b0d13] border border-slate-200/80 dark:border-[#222634]">
+          <div class="text-slate-500 dark:text-slate-400 mb-1">Location</div>
+          <div id="drawerLocation" class="font-medium break-words"></div>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-50 dark:bg-[#0b0d13] border border-slate-200/80 dark:border-[#222634]">
+          <div class="text-slate-500 dark:text-slate-400 mb-1">Published At</div>
+          <div id="drawerPublished" class="font-mono font-medium"></div>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-50 dark:bg-[#0b0d13] border border-slate-200/80 dark:border-[#222634]">
+          <div class="text-slate-500 dark:text-slate-400 mb-1">Sources</div>
+          <div id="drawerSources" class="font-mono font-medium"></div>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-50 dark:bg-[#0b0d13] border border-slate-200/80 dark:border-[#222634]">
+          <div class="text-slate-500 dark:text-slate-400 mb-1">Job ID</div>
+          <div id="drawerJobId" class="font-mono text-[11px] break-all text-slate-600 dark:text-slate-300"></div>
+        </div>
+      </div>
+
+      <!-- Tags -->
+      <div class="space-y-2">
+        <div class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Tags</div>
+        <div id="drawerTags" class="flex flex-wrap gap-1.5"></div>
+      </div>
+
+      <!-- Personal Notes -->
+      <div class="space-y-1.5">
+        <div class="flex items-center justify-between">
+          <label for="drawerNotes" class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Personal Notes</label>
+          <span id="noteSavedIndicator" class="text-[11px] text-emerald-500 font-mono opacity-0 transition-opacity">Saved</span>
+        </div>
+        <textarea id="drawerNotes" rows="5" placeholder="Add salary range, interview prep notes, referral contact, or follow-up date..." class="w-full px-3 py-2.5 text-sm rounded-xl bg-slate-50 dark:bg-[#0b0d13] border border-slate-200 dark:border-[#262b38] focus:outline-none focus:ring-2 focus:ring-sky-500/40 resize-y"></textarea>
+      </div>
+    </div>
+
+    <div class="p-4 border-t border-slate-200 dark:border-[#222634] flex items-center gap-2">
+      <a id="drawerOpenLink" href="#" target="_blank" rel="noopener noreferrer" class="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold rounded-xl bg-sky-600 hover:bg-sky-500 text-white transition-colors">
+        Open Job Listing
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
+      </a>
+    </div>
+  </aside>
+
+  <!-- Paste / Load JSON Modal -->
+  <div id="jsonModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/60 backdrop-blur-[2px]">
+    <div class="w-full max-w-2xl bg-white dark:bg-[#12151d] border border-slate-200 dark:border-[#262b38] rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+      <div class="flex items-center justify-between p-4 border-b border-slate-200 dark:border-[#222634]">
+        <div>
+          <h3 class="text-base font-bold">Paste / Load /jobs JSON</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Drop in fresh output from your Cloudflare Worker <code class="font-mono">/jobs</code> endpoint.</p>
+        </div>
+        <button id="closeJsonModalBtn" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="p-4 flex-1 overflow-y-auto space-y-3">
+        <textarea id="jsonInput" rows="12" placeholder='{ "crawledAt": "...", "jobs": [ ... ] }' class="w-full p-3 text-xs font-mono rounded-xl bg-slate-50 dark:bg-[#0b0d13] border border-slate-200 dark:border-[#262b38] focus:outline-none focus:ring-2 focus:ring-sky-500/40"></textarea>
+        <p id="jsonError" class="text-xs text-rose-500 hidden"></p>
+      </div>
+      <div class="p-4 border-t border-slate-200 dark:border-[#222634] flex items-center justify-between gap-2">
+        <button id="resetDatasetBtn" class="px-3 py-2 text-xs font-medium rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+          Reload from API
+        </button>
+        <div class="flex items-center gap-2">
+          <button id="cancelJsonModalBtn" class="px-3 py-2 text-xs font-medium rounded-xl border border-slate-300 dark:border-[#262b38] hover:bg-slate-100 dark:hover:bg-slate-800">Cancel</button>
+          <button id="loadJsonConfirmBtn" class="px-4 py-2 text-xs font-semibold rounded-xl bg-sky-600 hover:bg-sky-500 text-white transition-colors">Load Dataset</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-xl bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-xs font-medium shadow-xl opacity-0 pointer-events-none translate-y-2 transition-all duration-200"></div>
+
+</body>
+</html>
