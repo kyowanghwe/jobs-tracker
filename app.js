@@ -131,7 +131,7 @@
       return validJobUrl(url) || "#";
     }
 
-    const EXTERNAL_LINK_ICON = '<svg class="w-3 h-3 shrink-0 opacity-70" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>';
+    const EXTERNAL_LINK_ICON = '<svg class="w-3.5 h-3.5 shrink-0 opacity-70" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>';
 
     function jobTitleHtml(job, tag, className) {
       const title = escapeHtml(job.title);
@@ -139,7 +139,7 @@
       if (!url) {
         return `<${tag} class="${className}">${title}</${tag}>`;
       }
-      return `<${tag} class="${className}"><a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" draggable="false" onclick="event.stopPropagation()" title="Open job listing in a new tab" class="inline-flex items-start gap-1 hover:text-sky-600 dark:hover:text-sky-400 hover:underline underline-offset-2 transition-colors">${title}${EXTERNAL_LINK_ICON}</a></${tag}>`;
+      return `<${tag} class="${className}"><a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" draggable="false" onclick="event.stopPropagation()" title="Open job listing in a new tab" class="inline-flex items-center gap-1.5 hover:text-sky-600 dark:hover:text-sky-400 hover:underline underline-offset-2 transition-colors">${title}${EXTERNAL_LINK_ICON}</a></${tag}>`;
     }
 
     function updateRefreshButton() {
