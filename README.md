@@ -63,8 +63,8 @@ Open <http://localhost:8080>.
 
 Deployment is automated by GitHub Actions in `.github/workflows/deploy-pages.yml`, matching the `my-newsboard` Pages workflow. On pushes to `main` that touch `index.html`, `styles.css`, or `app.js`, the workflow:
 
-1. Creates the `jobs-tracker` Cloudflare Pages project if it is missing (`--production-branch=main`, safe to re-run).
-2. Deploys the static repo root with `npx wrangler@3 pages deploy . --project-name=jobs-tracker` (no build step, Node.js 22).
+1. Creates the `hwe-jobs-tracker` Cloudflare Pages project if it is missing (`--production-branch=main`, safe to re-run).
+2. Deploys the static repo root with `npx wrangler@3 pages deploy . --project-name=hwe-jobs-tracker` (no build step, Node.js 22).
 
 Required GitHub repository secrets (`Settings → Secrets and variables → Actions → New repository secret`):
 
@@ -73,7 +73,7 @@ Required GitHub repository secrets (`Settings → Secrets and variables → Acti
 | `CLOUDFLARE_API_TOKEN` | Cloudflare Account API token with **Cloudflare Pages — Edit** permission |
 | `CLOUDFLARE_ACCOUNT_ID` | Cloudflare account ID |
 
-Cloudflare Pages project name: `jobs-tracker` (production branch `main`; live at `https://jobs-tracker.pages.dev`). No `wrangler.toml`, `_headers`, `_redirects`, build command, or other env vars/secrets are needed — like `my-newsboard`, the workflow deploys the static files directly. Never commit token or account values; the workflow references them only via `${{ secrets.* }}`.
+Cloudflare Pages project name: `hwe-jobs-tracker` (production branch `main`; live at `https://hwe-jobs-tracker.pages.dev`). No `wrangler.toml`, `_headers`, `_redirects`, build command, or other env vars/secrets are needed — like `my-newsboard`, the workflow deploys the static files directly. Never commit token or account values; the workflow references them only via `${{ secrets.* }}`.
 
 ## Validation
 
