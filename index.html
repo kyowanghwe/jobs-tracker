@@ -192,6 +192,26 @@
       <!-- Rendered dynamically based on active view -->
     </main>
 
+    <!-- Pagination Controls (Table & Cards views) -->
+    <section id="paginationBar" class="hidden bg-white dark:bg-[#12151d] border border-slate-200 dark:border-[#222634] rounded-2xl px-3.5 py-2.5">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-xs text-slate-500 dark:text-slate-400">
+        <div class="font-mono">Showing <span id="paginationStart" class="font-semibold text-slate-800 dark:text-slate-200">0</span>–<span id="paginationEnd" class="font-semibold text-slate-800 dark:text-slate-200">0</span> of <span id="paginationTotal" class="font-semibold text-slate-800 dark:text-slate-200">0</span> jobs</div>
+        <div class="flex flex-wrap items-center gap-2">
+          <label for="pageSizeSelect" class="inline-flex items-center gap-1.5">
+            <span>Per page</span>
+            <select id="pageSizeSelect" class="px-2.5 py-1.5 text-xs font-medium font-mono rounded-lg bg-slate-50 dark:bg-[#0b0d13] border border-slate-200 dark:border-[#262b38] focus:outline-none focus:ring-2 focus:ring-sky-500/40 cursor-pointer">
+              <option value="10" selected>10</option>
+              <option value="20">20</option>
+              <option value="50">50</option>
+            </select>
+          </label>
+          <button id="paginationPrevBtn" type="button" aria-label="Previous page" class="px-2.5 py-1.5 text-xs font-medium rounded-lg bg-white dark:bg-[#161922] border border-slate-300 dark:border-[#262b38] hover:bg-slate-100 dark:hover:bg-[#1f2431] transition-colors disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-white dark:disabled:hover:bg-[#161922]">Prev</button>
+          <span class="font-mono px-1 text-slate-600 dark:text-slate-300">Page <span id="paginationCurrentPage" class="font-semibold text-slate-800 dark:text-slate-200">1</span> of <span id="paginationTotalPages" class="font-semibold text-slate-800 dark:text-slate-200">1</span></span>
+          <button id="paginationNextBtn" type="button" aria-label="Next page" class="px-2.5 py-1.5 text-xs font-medium rounded-lg bg-white dark:bg-[#161922] border border-slate-300 dark:border-[#262b38] hover:bg-slate-100 dark:hover:bg-[#1f2431] transition-colors disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-white dark:disabled:hover:bg-[#161922]">Next</button>
+        </div>
+      </div>
+    </section>
+
   </div>
 
   <!-- Slide-over Detail Drawer -->

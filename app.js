@@ -14,6 +14,11 @@
 
     let tracking = {};
     let activeView = "table";
+    const PAGE_SIZE_OPTIONS = [10, 20, 50];
+    let pageSize = 10;
+    let currentPage = 1;
+    let lastTotalPages = 1;
+
     let activeJobId = null;
 
     let filters = {
@@ -134,6 +139,7 @@
 
     async function loadJobs({ manual = false } = {}) {
       if (isLoading) return;
+      currentPage = 1;
       isLoading = true;
       dataState = "loading";
       dataError = "";
@@ -201,6 +207,23 @@
       const d = new Date(iso);
       if (isNaN(d.getTime())) return "Invalid";
       return d.toISOString().slice(0, 10);
+    }
+
+    function formatCrawledAt(iso) {
+      if (!iso) return "";
+      const d = new Date(iso);
+      if (isNaN(d.getTime())) return String(iso);
+      try {
+        return new Intl.DateTimeFormat(undefined, {
+          year: "numeric",
+          month: "short",
+          day: "numeric",
+          hour: "2-digit",
+          minute: "2-digit"
+        }).format(d);
+      } catch (e) {
+        return String(iso);
+      }
     }
 
     function regionBadge(region) {
@@ -298,6 +321,37 @@
       return list;
     }
 
+    function paginateJobs(jobs) {
+      const total = jobs.length;
+      lastTotalPages = Math.max(1, Math.ceil(total / pageSize));
+      if (currentPage > lastTotalPages) currentPage = lastTotalPages;
+      if (currentPage < 1) currentPage = 1;
+      const startIndex = (currentPage - 1) * pageSize;
+      return {
+        pageJobs: jobs.slice(startIndex, startIndex + pageSize),
+        total,
+        totalPages: lastTotalPages,
+        startIndex
+      };
+    }
+
+    function renderPagination(pagination) {
+      const bar = document.getElementById("paginationBar");
+      const isPaginatedView = activeView === "table" || activeView === "cards";
+      const show = dataState === "ready" && isPaginatedView && pagination.total > 0;
+      bar.classList.toggle("hidden", !show);
+      if (!show) return;
+      const start = pagination.startIndex + 1;
+      const end = pagination.startIndex + pagination.pageJobs.length;
+      document.getElementById("paginationStart").textContent = start;
+      document.getElementById("paginationEnd").textContent = end;
+      document.getElementById("paginationTotal").textContent = pagination.total;
+      document.getElementById("paginationCurrentPage").textContent = currentPage;
+      document.getElementById("paginationTotalPages").textContent = pagination.totalPages;
+      document.getElementById("paginationPrevBtn").disabled = currentPage <= 1;
+      document.getElementById("paginationNextBtn").disabled = currentPage >= pagination.totalPages;
+    }
+
     function renderKPIs() {
       const jobs = dataset.jobs;
       const total = jobs.length;
@@ -328,7 +382,14 @@
     }
 
     function renderSourceStats() {
-      const stats = dataset.sourceStats || [];
+      const stats = [...(dataset.sourceStats || [])].sort((a, b) => {
+        const aActive = Number(a.jobs) > 0;
+        const bActive = Number(b.jobs) > 0;
+        if (aActive !== bActive) return aActive ? -1 : 1;
+        const byName = String(a.name || a.id || "").localeCompare(String(b.name || b.id || ""), undefined, { sensitivity: "base" });
+        if (byName !== 0) return byName;
+        return String(a.id || "").localeCompare(String(b.id || ""), undefined, { sensitivity: "base" });
+      });
       const bar = document.getElementById("sourceStatsBar");
       const clearBtn = document.getElementById("clearSourceFilterBtn");
       clearBtn.classList.toggle("hidden", filters.source === "all");
@@ -358,6 +419,7 @@
         btn.addEventListener("click", () => {
           const id = btn.dataset.source;
           filters.source = filters.source === id ? "all" : id;
+          currentPage = 1;
           renderAll();
         });
       });
@@ -558,7 +620,14 @@
     }
 
     function renderAll() {
-      document.getElementById("lastCrawledText").textContent = dataset.crawledAt || (dataState === "loading" ? "Loading…" : "Unavailable");
+      const crawledEl = document.getElementById("lastCrawledText");
+      if (dataset.crawledAt) {
+        crawledEl.textContent = formatCrawledAt(dataset.crawledAt);
+        crawledEl.title = dataset.crawledAt;
+      } else {
+        crawledEl.textContent = dataState === "loading" ? "Loading…" : "Unavailable";
+        crawledEl.removeAttribute("title");
+      }
       updateRefreshButton();
       renderKPIs();
       renderSourceStats();
@@ -569,19 +638,22 @@
       document.getElementById("visibleCount").textContent = filtered.length;
       document.getElementById("totalCount").textContent = dataset.jobs.length;
 
+      const pagination = paginateJobs(filtered);
+
       const main = document.getElementById("mainContent");
       if (dataState === "loading") {
         main.innerHTML = renderLoadingState();
       } else if (dataState === "error") {
         main.innerHTML = renderErrorState();
       } else if (activeView === "table") {
-        main.innerHTML = renderTableView(filtered);
+        main.innerHTML = renderTableView(pagination.pageJobs);
       } else if (activeView === "cards") {
-        main.innerHTML = renderCardsView(filtered);
+        main.innerHTML = renderCardsView(pagination.pageJobs);
       } else {
         main.innerHTML = renderKanbanView(filtered);
       }
 
+      renderPagination(pagination);
       bindMainEvents();
     }
 
@@ -754,38 +826,66 @@
     document.querySelectorAll(".region-pill").forEach(btn => {
       btn.addEventListener("click", () => {
         filters.region = btn.dataset.region;
+        currentPage = 1;
         renderAll();
       });
     });
 
     document.getElementById("clearSourceFilterBtn").addEventListener("click", () => {
       filters.source = "all";
+      currentPage = 1;
       renderAll();
     });
 
     document.getElementById("searchInput").addEventListener("input", (e) => {
       filters.search = e.target.value;
+      currentPage = 1;
       renderAll();
     });
 
     document.getElementById("statusFilter").addEventListener("change", (e) => {
       filters.status = e.target.value;
+      currentPage = 1;
       renderAll();
     });
 
     document.getElementById("verificationFilter").addEventListener("change", (e) => {
       filters.verification = e.target.value;
+      currentPage = 1;
       renderAll();
     });
 
     document.getElementById("sortSelect").addEventListener("change", (e) => {
       filters.sort = e.target.value;
+      currentPage = 1;
       renderAll();
     });
 
     document.getElementById("remoteOnlyToggle").addEventListener("change", (e) => {
       filters.remoteOnly = e.target.checked;
+      currentPage = 1;
       renderAll();
+    });
+
+    document.getElementById("pageSizeSelect").addEventListener("change", (e) => {
+      const nextSize = Number(e.target.value);
+      pageSize = PAGE_SIZE_OPTIONS.includes(nextSize) ? nextSize : 10;
+      currentPage = 1;
+      renderAll();
+    });
+
+    document.getElementById("paginationPrevBtn").addEventListener("click", () => {
+      if (currentPage > 1) {
+        currentPage -= 1;
+        renderAll();
+      }
+    });
+
+    document.getElementById("paginationNextBtn").addEventListener("click", () => {
+      if (currentPage < lastTotalPages) {
+        currentPage += 1;
+        renderAll();
+      }
     });
 
     document.getElementById("themeToggleBtn").addEventListener("click", () => {
@@ -853,6 +953,7 @@
         dataState = "ready";
         dataError = "";
         filters.source = "all";
+        currentPage = 1;
         renderAll();
         closeJsonModal();
         showToast(`Loaded ${dataset.jobs.length} jobs`);
