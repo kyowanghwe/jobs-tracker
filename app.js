@@ -92,6 +92,7 @@
           tags: Array.isArray(job.tags) ? job.tags.map(String) : [],
           url: typeof job.url === "string" ? job.url : "",
           publishedAt: job.publishedAt || null,
+          employmentType: String(job.employmentType || job.employment_type || job.employmentTypeName || "").trim(),
           sources: Array.isArray(job.sources) ? job.sources.map(String) : []
         };
       });
@@ -217,6 +218,77 @@
         .replace(/'/g, "&#039;");
     }
 
+    function formatRelativeAge(iso, now = new Date()) {
+      if (!iso) return "";
+      const d = new Date(iso);
+      if (isNaN(d.getTime())) return "";
+      const diffMs = now.getTime() - d.getTime();
+      const diffSec = Math.floor(diffMs / 1000);
+      if (diffSec < 60) return "just now";
+      const diffMin = Math.floor(diffSec / 60);
+      if (diffMin < 60) return `${diffMin}m ago`;
+      const diffHr = Math.floor(diffMin / 60);
+      if (diffHr < 24) return `${diffHr}h ago`;
+      const diffDays = Math.floor(diffHr / 24);
+      if (diffDays < 7) return `${diffDays}d ago`;
+      const diffWeeks = Math.floor(diffDays / 7);
+      if (diffDays < 30) return `${diffWeeks}w ago`;
+      const diffMonths = Math.floor(diffDays / 30);
+      if (diffDays < 365) return `${diffMonths} month${diffMonths === 1 ? "" : "s"} ago`;
+      const diffYears = Math.floor(diffDays / 365);
+      return `${diffYears} year${diffYears === 1 ? "" : "s"} ago`;
+    }
+
+    function formatFullDate(iso) {
+      if (!iso) return "";
+      const d = new Date(iso);
+      if (isNaN(d.getTime())) return String(iso);
+      try {
+        return new Intl.DateTimeFormat(undefined, {
+          year: "numeric",
+          month: "long",
+          day: "numeric",
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit"
+        }).format(d);
+      } catch (e) {
+        return String(iso);
+      }
+    }
+
+    function publishedTooltip(iso) {
+      if (!iso) return "No publication date provided";
+      const d = new Date(iso);
+      if (isNaN(d.getTime())) return `Invalid publication date (${iso})`;
+      const exact = formatFullDate(iso);
+      const relative = formatRelativeAge(iso);
+      return `Published: ${exact}${relative ? ` (${relative})` : ""}\nISO: ${iso}`;
+    }
+
+    function formatPublishedText(iso) {
+      if (!iso) return "Not provided";
+      const d = new Date(iso);
+      if (isNaN(d.getTime())) return "Invalid";
+      const exact = formatDate(iso);
+      const relative = formatRelativeAge(iso);
+      return relative ? `${exact} \u00b7 ${relative}` : exact;
+    }
+
+    function formatPublishedDisplay(iso, opts = {}) {
+      const { tooltip = true } = opts || {};
+      if (!iso) {
+        return tooltip ? '<span title="No publication date provided" class="text-slate-400 dark:text-slate-500">Not provided</span>' : "Not provided";
+      }
+      const d = new Date(iso);
+      if (isNaN(d.getTime())) {
+        return tooltip ? `<span title="Invalid publication date (${escapeHtml(iso)})">Invalid</span>` : "Invalid";
+      }
+      const display = formatPublishedText(iso);
+      if (!tooltip) return escapeHtml(display);
+      return `<span title="${escapeHtml(publishedTooltip(iso))}">${escapeHtml(display)}</span>`;
+    }
+
     function formatDate(iso) {
       if (!iso) return "No date";
       const d = new Date(iso);
@@ -273,6 +345,12 @@
       return `<span class="inline-flex items-center px-2 py-0.5 text-[10px] font-medium rounded-md bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border border-slate-300 dark:border-slate-700">Non-remote</span>`;
     }
 
+    function employmentTypeBadge(job) {
+      const value = job.employmentType || "";
+      if (!value) return "";
+      return `<span class="inline-flex items-center px-2 py-0.5 text-[10px] font-medium rounded-md bg-violet-500/15 text-violet-700 dark:text-violet-300 border border-violet-500/30">${escapeHtml(value)}</span>`;
+    }
+
     function statusSelectHtml(jobId) {
       const current = getJobStatus(jobId);
       const options = STATUSES.map(s => `<option value="${s}" ${s === current ? "selected" : ""}>${s}</option>`).join("");
@@ -311,7 +389,8 @@
             job.company,
             job.location,
             (job.tags || []).join(" "),
-            (job.sources || []).join(" ")
+            (job.sources || []).join(" "),
+            job.employmentType || ""
           ].join(" ").toLowerCase();
           if (!hay.includes(q)) return false;
         }
@@ -484,6 +563,7 @@
               <div class="flex items-center gap-1.5">
                 ${regionBadge(job.region)}
                 ${confidenceBadge(job.regionConfidence)}
+                ${employmentTypeBadge(job)}
               </div>
               <div class="flex items-center gap-1 mt-1">
                 ${verificationBadge(job)}
@@ -497,7 +577,7 @@
               ${escapeHtml((job.sources || []).join(", "))}
             </td>
             <td class="py-3 px-3 hidden sm:table-cell whitespace-nowrap text-xs font-mono text-slate-500 dark:text-slate-400">
-              ${formatDate(job.publishedAt)}
+              ${formatPublishedDisplay(job.publishedAt)}
             </td>
             <td class="py-3 px-3 whitespace-nowrap">
               ${statusSelectHtml(job.id)}
@@ -544,6 +624,7 @@
                   ${confidenceBadge(job.regionConfidence)}
                   ${verificationBadge(job)}
                   ${remoteBadge(job.remote)}
+                  ${employmentTypeBadge(job)}
                 </div>
                 ${statusSelectHtml(job.id)}
               </div>
@@ -563,7 +644,7 @@
 
             <div class="flex items-center justify-between pt-3 mt-3 border-t border-slate-100 dark:border-[#1e222e] text-[11px] font-mono text-slate-500 dark:text-slate-400">
               <span>${escapeHtml((job.sources || []).join(", "))}</span>
-              <span>${formatDate(job.publishedAt)}</span>
+              <span>${formatPublishedDisplay(job.publishedAt)}</span>
             </div>
           </article>
         `;
@@ -586,14 +667,17 @@
         const items = colJobs.map(job => `
           <div draggable="true" data-job-id="${escapeHtml(job.id)}" class="kanban-card bg-white dark:bg-[#161a24] border border-slate-200 dark:border-[#262b38] hover:border-sky-500/50 rounded-xl p-3 cursor-grab active:cursor-grabbing space-y-2 transition-colors">
             <div class="flex items-center justify-between gap-1.5">
-              ${regionBadge(job.region)}
-              <span class="text-[10px] font-mono text-slate-400">${formatDate(job.publishedAt)}</span>
+              <div class="flex flex-wrap items-center gap-1">
+                ${regionBadge(job.region)}
+                ${employmentTypeBadge(job)}
+              </div>
+              <span title="${escapeHtml(publishedTooltip(job.publishedAt))}" class="text-[10px] font-mono text-slate-400">${escapeHtml(formatRelativeAge(job.publishedAt) || formatDate(job.publishedAt))}</span>
             </div>
             <div>
               ${jobTitleHtml(job, "div", "text-xs font-semibold leading-snug text-slate-900 dark:text-slate-100")}
               <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">${escapeHtml(job.company)}</div>
             </div>
-            <div class="flex items-center gap-1 flex-wrap">
+            <div class="flex flex-wrap items-center gap-1">
               ${verificationBadge(job)}
               ${remoteBadge(job.remote)}
               ${getJobNotes(job.id) ? `<span class="px-1.5 py-0.5 text-[10px] rounded bg-sky-500/10 text-sky-600 dark:text-sky-400 border border-sky-500/20">Note</span>` : ""}
@@ -735,8 +819,15 @@
       document.getElementById("drawerTitle").textContent = job.title;
       document.getElementById("drawerCompany").textContent = job.company;
       document.getElementById("drawerLocation").textContent = job.location || "Unspecified";
-      document.getElementById("drawerPublished").textContent = job.publishedAt ? formatDate(job.publishedAt) : "Not provided";
-      document.getElementById("drawerSources").textContent = (job.sources || []).join(", ") || "—";
+      const drawerPublished = document.getElementById("drawerPublished");
+      if (job.publishedAt) {
+        drawerPublished.textContent = formatPublishedText(job.publishedAt);
+        drawerPublished.title = publishedTooltip(job.publishedAt);
+      } else {
+        drawerPublished.textContent = "Not provided";
+        drawerPublished.removeAttribute("title");
+      }
+      document.getElementById("drawerEmploymentType").textContent = job.employmentType || "—";
       document.getElementById("drawerJobId").textContent = job.id;
       document.getElementById("drawerOpenLink").href = safeUrl(job.url);
 
@@ -744,7 +835,8 @@
         regionBadge(job.region),
         confidenceBadge(job.regionConfidence),
         verificationBadge(job),
-        remoteBadge(job.remote)
+        remoteBadge(job.remote),
+        employmentTypeBadge(job)
       ].join("");
 
       const eligBox = document.getElementById("drawerEligibilityBox");
@@ -792,7 +884,7 @@
         showToast("No jobs to export");
         return;
       }
-      const headers = ["ID", "Title", "Company", "Region", "Confidence", "Remote", "NeedsVerification", "Status", "PublishedAt", "Location", "Sources", "Tags", "Notes", "URL"];
+      const headers = ["ID", "Title", "Company", "Region", "Confidence", "Remote", "EmploymentType", "NeedsVerification", "Status", "PublishedAt", "Location", "Sources", "Tags", "Notes", "URL"];
       const rows = dataset.jobs.map(job => {
         const vals = [
           job.id,
@@ -801,6 +893,7 @@
           job.region,
           job.regionConfidence,
           job.remote,
+          job.employmentType || "",
           job.needsVerification,
           getJobStatus(job.id),
           job.publishedAt || "",
