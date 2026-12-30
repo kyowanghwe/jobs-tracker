@@ -117,14 +117,29 @@
       };
     }
 
-    function safeUrl(url) {
-      if (!url) return "#";
+    function validJobUrl(url) {
+      if (!url) return "";
       try {
         const parsed = new URL(url);
-        return parsed.protocol === "http:" || parsed.protocol === "https:" ? url : "#";
+        return parsed.protocol === "http:" || parsed.protocol === "https:" ? url : "";
       } catch (e) {
-        return "#";
+        return "";
       }
+    }
+
+    function safeUrl(url) {
+      return validJobUrl(url) || "#";
+    }
+
+    const EXTERNAL_LINK_ICON = '<svg class="w-3 h-3 shrink-0 opacity-70" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>';
+
+    function jobTitleHtml(job, tag, className) {
+      const title = escapeHtml(job.title);
+      const url = validJobUrl(job.url);
+      if (!url) {
+        return `<${tag} class="${className}">${title}</${tag}>`;
+      }
+      return `<${tag} class="${className}"><a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" draggable="false" onclick="event.stopPropagation()" title="Open job listing in a new tab" class="inline-flex items-start gap-1 hover:text-sky-600 dark:hover:text-sky-400 hover:underline underline-offset-2 transition-colors">${title}${EXTERNAL_LINK_ICON}</a></${tag}>`;
     }
 
     function updateRefreshButton() {
@@ -458,7 +473,7 @@
         return `
           <tr data-job-id="${escapeHtml(job.id)}" class="job-row group border-b border-slate-100 dark:border-[#1c202c] hover:bg-slate-50 dark:hover:bg-[#171b26] cursor-pointer transition-colors">
             <td class="py-3 px-4">
-              <div class="font-semibold text-sm text-slate-900 dark:text-slate-100 group-hover:text-sky-600 dark:group-hover:text-sky-400 transition-colors">${escapeHtml(job.title)}</div>
+              ${jobTitleHtml(job, "div", "font-semibold text-sm text-slate-900 dark:text-slate-100 group-hover:text-sky-600 dark:group-hover:text-sky-400 transition-colors")}
               <div class="text-xs text-slate-500 dark:text-slate-400 mt-0.5 flex items-center gap-2 flex-wrap">
                 <span class="font-medium text-slate-700 dark:text-slate-300">${escapeHtml(job.company)}</span>
                 <span>•</span>
@@ -534,7 +549,7 @@
               </div>
 
               <div>
-                <h3 class="font-semibold text-sm leading-snug text-slate-900 dark:text-slate-100">${escapeHtml(job.title)}</h3>
+                ${jobTitleHtml(job, "h3", "font-semibold text-sm leading-snug text-slate-900 dark:text-slate-100")}
                 <p class="text-xs font-medium text-slate-600 dark:text-slate-300 mt-1">${escapeHtml(job.company)}</p>
                 <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 line-clamp-1">${escapeHtml(job.location || "Unspecified location")}</p>
               </div>
@@ -575,7 +590,7 @@
               <span class="text-[10px] font-mono text-slate-400">${formatDate(job.publishedAt)}</span>
             </div>
             <div>
-              <div class="text-xs font-semibold leading-snug text-slate-900 dark:text-slate-100">${escapeHtml(job.title)}</div>
+              ${jobTitleHtml(job, "div", "text-xs font-semibold leading-snug text-slate-900 dark:text-slate-100")}
               <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">${escapeHtml(job.company)}</div>
             </div>
             <div class="flex items-center gap-1 flex-wrap">
